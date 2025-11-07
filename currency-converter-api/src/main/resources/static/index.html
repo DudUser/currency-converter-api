@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Conversor de Moedas</title>
+    <style>
+        body {
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+          background: linear-gradient(to right, #6a11cb, #2575fc);
+          color: #fff;
+          margin: 0;
+          padding: 0;
+        }
+
+        /* Container principal afasta tudo da lista G20 */
+        .main-content {
+          padding-left: 300px; /* afasta do G20 */
+        }
+
+        h1 {
+          text-align: center;
+          margin-top: 40px;
+          font-size: 2.5rem;
+          text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* Conversor */
+        .converter {
+          background: rgba(255, 255, 255, 0.1);
+          padding: 20px;
+          border-radius: 12px;
+          display: flex;
+          justify-content: center;
+          gap: 10px;
+          margin: 20px auto 0 auto;
+          width: fit-content;
+          box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        input {
+          padding: 10px;
+          border-radius: 8px;
+          border: none;
+          width: 120px;
+          font-size: 1rem;
+          text-align: center;
+        }
+
+        button {
+          padding: 10px 20px;
+          border: none;
+          border-radius: 8px;
+          background-color: #ffdd59;
+          color: #333;
+          font-weight: bold;
+          cursor: pointer;
+          transition: background 0.3s;
+        }
+
+        button:hover {
+          background-color: #ffc107;
+        }
+
+        /* Tabela de resultados / histórico */
+        #result {
+          margin: 20px auto;
+          max-width: 700px;
+          max-height: 300px;
+          overflow-y: auto;
+          background: rgba(255,255,255,0.2);
+          border-radius: 12px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+          padding: 10px;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+
+        th, td {
+          padding: 12px 15px;
+          border-bottom: 1px solid rgba(255,255,255,0.3);
+          text-align: center;
+        }
+
+        th {
+          background: rgba(0,0,0,0.2);
+          font-size: 1.1rem;
+        }
+
+        /* Lista G20 fixa */
+        .g20 {
+          position: fixed;
+          top: 100px;
+          left: 35px;
+          width: 260px;
+          background: rgba(255,255,255,0.1);
+          padding: 15px;
+          border-radius: 12px;
+          box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+          text-align: left;
+          max-height: 70vh;
+          overflow-y: auto;
+          font-size: 0.9rem;
+        }
+
+        .g20 h3 {
+          margin-top: 0;
+          text-align: center;
+          color: #ffd700;
+          font-size: 1rem;
+        }
+
+        .g20 ul {
+          list-style: none;
+          padding-left: 0;
+          margin: 0;
+        }
+
+        .g20 li {
+          padding: 4px 0;
+          border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .g20 li:last-child {
+          border-bottom: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Lista G20 fixa -->
+<div class="g20">
+    <h3>Países do G20 e suas moedas</h3>
+    <ul>
+        <li>Argentina - ARS (Peso argentino)</li>
+        <li>Austrália - AUD (Dólar australiano)</li>
+        <li>Brasil - BRL (Real brasileiro)</li>
+        <li>Canadá - CAD (Dólar canadense)</li>
+        <li>China - CNY (Yuan chinês)</li>
+        <li>França - EUR (Euro)</li>
+        <li>Alemanha - EUR (Euro)</li>
+        <li>Índia - INR (Rupia indiana)</li>
+        <li>Indonésia - IDR (Rupia indonésia)</li>
+        <li>Itália - EUR (Euro)</li>
+        <li>Japão - JPY (Iene japonês)</li>
+        <li>México - MXN (Peso mexicano)</li>
+        <li>Rússia - RUB (Rublo russo)</li>
+        <li>Arábia Saudita - SAR (Riyal saudita)</li>
+        <li>África do Sul - ZAR (Rand sul-africano)</li>
+        <li>Coreia do Sul - KRW (Won sul-coreano)</li>
+        <li>Turquia - TRY (Lira turca)</li>
+        <li>Reino Unido - GBP (Libra esterlina)</li>
+        <li>Estados Unidos - USD (Dólar americano)</li>
+        <li>União Europeia - EUR (Euro)</li>
+    </ul>
+</div>
+
+<!-- Container principal -->
+<div class="main-content">
+    <h1>Conversor de Moedas</h1>
+
+    <div class="converter">
+        <input id="from" placeholder="De (ex: USD)" value="USD">
+        <input id="to" placeholder="Para (ex: BRL)" value="BRL">
+        <input id="amount" type="number" placeholder="Quantidade" value="10">
+        <button onclick="convertCurrency()">Converter</button>
+    </div>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    // Array para histórico
+    let history = [];
+
+    async function convertCurrency() {
+        const amount = document.getElementById('amount').value;
+        const from = document.getElementById('from').value.toUpperCase();
+        const to = document.getElementById('to').value.toUpperCase();
+
+        if(!amount || !from || !to) {
+            alert("Preencha todos os campos!");
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/converter?from=${from}&to=${to}&amount=${amount}`);
+            const data = await response.json();
+
+            if(data.error) {
+                alert(data.error);
+                return;
+            }
+
+            history.push({
+                from: data.from,
+                to: data.to,
+                amount: data.amount,
+                result: data.result
+            });
+
+            // Renderiza histórico completo
+            let tableHTML = `
+                <table>
+                    <tr><th>De</th><th>Para</th><th>Valor</th><th>Convertido</th></tr>
+            `;
+            history.forEach(item => {
+                tableHTML += `
+                    <tr>
+                        <td>${item.from}</td>
+                        <td>${item.to}</td>
+                        <td>${item.amount}</td>
+                        <td>${item.result}</td>
+                    </tr>
+                `;
+            });
+            tableHTML += `</table>`;
+
+            document.getElementById('result').innerHTML = tableHTML;
+
+        } catch (err) {
+            document.getElementById('result').innerText = "Erro ao conectar ao servidor";
+        }
+    }
+</script>
+
+</body>
+</html>
